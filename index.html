@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
+  <meta name="theme-color" content="#0b1115" />
+  <meta name="description" content="The Cairn and the Candle — an open-world tale of endurance across the mythic northern archipelago of Aureliaen." />
+  <title>The Cairn and the Candle</title>
+  <link rel="stylesheet" href="./src/style.css" />
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "./vendor/three/three.module.js",
+      "three/addons/": "./vendor/three/addons/"
+    }
+  }
+  </script>
+</head>
+<body>
+  <div id="app">
+    <div id="vignette"></div>
+    <div id="gray-vignette"></div>
+    <div id="seal-glow"></div>
+    <div id="hurt-flash"></div>
+    <div id="fade"></div>
+    <div id="world-labels"></div>
+
+    <!-- ===================== HUD ===================== -->
+    <div id="hud" class="hidden">
+      <div id="topbar">
+        <div id="place-placard">
+          <div id="place-kicker">AURELIAEN</div>
+          <div id="place-name">The Sinking Glens</div>
+          <div id="place-sub">Home of the Ever-Wick</div>
+        </div>
+
+        <div id="compass">
+          <div id="compass-ticks"></div>
+          <div id="compass-markers"></div>
+          <div id="compass-needle"></div>
+        </div>
+
+        <div id="quest-tracker">
+          <div id="quest-kicker">ACT I · THE MARCHES IN AUTUMN</div>
+          <div id="quest-title">The Stolen Harvest</div>
+          <div id="quest-desc">Search the Old Watchtower for Ealasaid's stolen grain.</div>
+          <div id="quest-progress"></div>
+        </div>
+      </div>
+
+      <div id="crosshair"></div>
+      <div id="hitmark"></div>
+
+      <div id="enemy-bar" class="hidden">
+        <div id="enemy-name">Grey Wolf</div>
+        <div class="enemy-track"><div id="enemy-hp-fill"></div></div>
+      </div>
+
+      <div id="vitals">
+        <div class="vital" data-vital="health">
+          <span class="vital-icon">✦</span><span class="vital-label">Vitality</span>
+          <div class="vital-track"><div class="vital-fill" id="bar-health"></div></div><span class="vital-num" id="val-health">100</span>
+        </div>
+        <div class="vital" data-vital="stamina">
+          <span class="vital-icon">➶</span><span class="vital-label">Breath</span>
+          <div class="vital-track"><div class="vital-fill" id="bar-stamina"></div></div><span class="vital-num" id="val-stamina">100</span>
+        </div>
+        <div class="vital" data-vital="wick">
+          <span class="vital-icon">✧</span><span class="vital-label">Ever-Wick</span>
+          <div class="vital-track"><div class="vital-fill" id="bar-wick"></div></div><span class="vital-num" id="val-wick">100</span>
+        </div>
+        <div class="vital" data-vital="warmth">
+          <span class="vital-icon">☼</span><span class="vital-label">Warmth</span>
+          <div class="vital-track"><div class="vital-fill" id="bar-warmth"></div></div><span class="vital-num" id="val-warmth">100</span>
+        </div>
+        <div id="status-line"></div>
+      </div>
+
+      <div id="items">
+        <div class="item-chip" title="Healing herbs — press R to eat"><span class="chip-glyph">❧</span><span class="chip-name">Herbs</span><span class="chip-count" id="item-herbs">2</span></div>
+        <div class="item-chip" title="Tallow — restores the Ever-Wick when you make camp (T)"><span class="chip-glyph">◈</span><span class="chip-name">Tallow</span><span class="chip-count" id="item-tallow">1</span></div>
+        <div class="item-chip" id="chip-grain" title="Ealasaid's stolen grain"><span class="chip-glyph">✿</span><span class="chip-name">Grain</span></div>
+        <div class="item-chip" id="chip-blooms" title="Iron blooms from the stranded longship"><span class="chip-glyph">⬢</span><span class="chip-name">Blooms</span></div>
+        <div class="item-chip" id="chip-ember" title="Oath embers carried"><span class="chip-glyph">✹</span><span class="chip-name">Oaths</span><span class="chip-count" id="oath-count">0 / 3</span></div>
+      </div>
+
+      <div id="prompt" class="hidden">
+        <div class="prompt-row"><span class="key">E</span><span id="prompt-main">Interact</span></div>
+        <div id="prompt-sub"></div>
+      </div>
+
+      <div id="hint"></div>
+      <div id="toasts"></div>
+      <div id="ward-ring" class="hidden"><span>THE EVER-WICK IS RAISED</span></div>
+    </div>
+
+    <!-- ===================== ACT BANNER ===================== -->
+    <div id="act-banner">
+      <div class="banner-rule"></div>
+      <div id="act-num">ACT I</div>
+      <div id="act-name">The Marches in Autumn</div>
+      <div id="act-tag">The Long Gray gathers at the edges of the harvest.</div>
+      <div class="banner-rule"></div>
+    </div>
+
+    <!-- ===================== START SCREEN ===================== -->
+    <div id="start-screen">
+      <div class="start-shade"></div>
+      <div class="start-inner">
+        <div class="start-kicker">AURELIAEN · THE LONG AUTUMN</div>
+        <div class="title-ornament"><span></span><i>✧</i><span></span></div>
+        <h1 class="game-title">The Cairn<br /><em>and the</em> Candle</h1>
+        <p class="start-epigraph">“It does not burn, nor freeze, nor hate. It only quiets.<br />Keep the flame, and remember.”</p>
+        <p class="start-lede">An open-world tale of endurance. Carry the Ever-Wick across four turning seasons, mend what the Long Gray has cooled, wake the three ancient beacons, and seal Tor-na-Falaich — not with a blade, but with three oaths kept.</p>
+        <div class="start-actions">
+          <button id="start-btn" class="btn btn-primary" hidden>Start</button>
+          <button id="continue-btn" class="btn btn-ghost hidden">Continue Journey</button>
+        </div>
+        <div id="start-status">Kindling the world…</div>
+        <div class="start-controls">
+          <span><b>WASD</b> Move</span><span><b>Mouse</b> Look</span><span><b>LMB</b> Strike</span><span><b>RMB</b> Guard</span><span><b>Space</b> Dodge</span><span><b>Q</b> Raise Wick</span><span><b>E</b> Interact</span><span><b>M</b> Map</span><span><b>Tab</b> Journal</span><span><b>V</b> View</span>
+        </div>
+        <div class="start-foot">A single-player tale · Progress saves in this browser · Best with headphones and a keyboard</div>
+      </div>
+    </div>
+
+    <!-- ===================== DIALOG ===================== -->
+    <div id="dialog" class="hidden" role="dialog" aria-modal="true">
+      <div class="dialog-head">
+        <div>
+          <div id="dialog-name">Ealasaid</div>
+          <div id="dialog-title">Keeper of the Hearth</div>
+        </div>
+        <button id="dialog-close" class="icon-btn" aria-label="Close dialogue">✕</button>
+      </div>
+      <div id="dialog-text"></div>
+      <div id="dialog-choices"></div>
+      <div class="dialog-hint">Click a reply or press its number · Esc to step away</div>
+    </div>
+
+    <!-- ===================== JOURNAL ===================== -->
+    <div id="journal" class="overlay hidden" role="dialog" aria-modal="true">
+      <div class="panel journal-panel">
+        <div class="panel-head">
+          <div>
+            <div class="panel-kicker">THE WICK-KEEPER'S BOOK</div>
+            <h2>Journal</h2>
+          </div>
+          <button id="journal-close" class="icon-btn" aria-label="Close journal">✕</button>
+        </div>
+        <div id="journal-body" class="panel-body"></div>
+        <div class="panel-foot">Tab or Esc to close · The world waits while you read</div>
+      </div>
+    </div>
+
+    <!-- ===================== MAP ===================== -->
+    <div id="map-screen" class="overlay hidden" role="dialog" aria-modal="true">
+      <div class="panel map-panel">
+        <div class="panel-head">
+          <div>
+            <div class="panel-kicker">THE ISLES OF AURELIAEN</div>
+            <h2>Chart of the Sound</h2>
+          </div>
+          <button id="map-close" class="icon-btn" aria-label="Close map">✕</button>
+        </div>
+        <div class="map-layout">
+          <div class="map-frame"><canvas id="map-canvas" width="760" height="760"></canvas></div>
+          <aside class="map-side">
+            <div id="map-info"></div>
+            <div class="map-legend">
+              <div><i class="lg gold"></i> The Wick-Keeper</div>
+              <div><i class="lg ember"></i> Kindled beacon</div>
+              <div><i class="lg hollow"></i> Dormant beacon</div>
+              <div><i class="lg blue"></i> Attuned waystone</div>
+              <div><i class="lg pale"></i> Curragh landing</div>
+              <div><i class="lg rose"></i> Oath ember</div>
+            </div>
+          </aside>
+        </div>
+        <div class="panel-foot">M or Esc to close</div>
+      </div>
+    </div>
+
+    <!-- ===================== PAUSE ===================== -->
+    <div id="pause-screen" class="overlay hidden" role="dialog" aria-modal="true">
+      <div class="panel pause-panel">
+        <div class="panel-head">
+          <div>
+            <div class="panel-kicker">THE FLAME WAITS</div>
+            <h2>Paused</h2>
+          </div>
+        </div>
+        <div class="pause-actions">
+          <button id="resume-btn" class="btn btn-primary">Resume</button>
+          <button id="pause-journal-btn" class="btn btn-ghost">Journal</button>
+          <button id="pause-map-btn" class="btn btn-ghost">Map</button>
+          <button id="pause-save-btn" class="btn btn-ghost">Save Journey</button>
+          <button id="pause-mute-btn" class="btn btn-ghost">Sound: On</button>
+          <button id="pause-view-btn" class="btn btn-ghost">View: First Person</button>
+          <button id="pause-title-btn" class="btn btn-ghost">Return to Title</button>
+        </div>
+        <div class="pause-note">Your journey saves automatically when you kindle a beacon, keep an oath, or take passage by curragh. You may also save here.</div>
+      </div>
+    </div>
+
+    <!-- ===================== RITUAL ===================== -->
+    <div id="ritual" class="overlay hidden" role="dialog" aria-modal="true">
+      <div class="panel ritual-panel">
+        <div class="panel-head">
+          <div>
+            <div class="panel-kicker">TOR-NA-FALAICH · THE CAIRN MOUTH</div>
+            <h2>Speak the Three Oaths</h2>
+          </div>
+          <button id="ritual-close" class="icon-btn" aria-label="Step back">✕</button>
+        </div>
+        <p class="ritual-intro">The passage breathes cold and patient. No blade will close it. Raise each oath ember before the mouth of the cairn and speak what you have kept.</p>
+        <div id="ritual-oaths" class="ritual-oaths"></div>
+        <div id="ritual-status" class="ritual-status"></div>
+      </div>
+    </div>
+
+    <!-- ===================== ENDING ===================== -->
+    <div id="ending" class="overlay hidden" role="dialog" aria-modal="true">
+      <div class="panel ending-panel">
+        <div class="ending-kicker">THE LONG GRAY RECEDES</div>
+        <h2 id="ending-title">The Candle Holds</h2>
+        <p id="ending-text" class="ending-text"></p>
+        <div id="ending-stats" class="ending-stats"></div>
+        <div class="ending-actions">
+          <button id="ending-continue" class="btn btn-primary">Continue Wandering</button>
+          <button id="ending-title-btn" class="btn btn-ghost">Return to Title</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===================== DEATH ===================== -->
+    <div id="death-screen" class="overlay hidden" role="dialog" aria-modal="true">
+      <div class="panel death-panel">
+        <div class="panel-kicker">THE WICK GUTTERS</div>
+        <h2>The Gray Takes Hold</h2>
+        <p class="death-text">The cold settles over your hands. Yet the Ever-Wick is not so easily unmade. A warmth returns — the memory of a hearth, and someone calling your name.</p>
+        <button id="death-btn" class="btn btn-primary">Rekindle at Ealasaid's Hearth</button>
+      </div>
+    </div>
+
+    <!-- ===================== TOUCH ===================== -->
+    <div id="touch-ui" class="hidden">
+      <div id="joystick"><div id="joystick-knob"></div></div>
+      <div class="touch-buttons">
+        <button class="tbtn" data-touch="attack">Strike</button>
+        <button class="tbtn" data-touch="interact">Use</button>
+        <button class="tbtn" data-touch="block">Guard</button>
+        <button class="tbtn" data-touch="dodge">Dodge</button>
+        <button class="tbtn small" data-touch="ward">Wick</button>
+        <button class="tbtn small" data-touch="herb">Herb</button>
+      </div>
+    </div>
+  </div>
+  <noscript>This tale needs JavaScript to kindle the world.</noscript>
+  <script type="module" src="./src/main.js"></script>
+</body>
+</html>
